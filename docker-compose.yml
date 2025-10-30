@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  kronos-web:
+    build: .
+    container_name: kronos-web
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - SECRET_KEY=${SECRET_KEY:-your-secret-key-change-in-production}
+      - PORT=5000
+      - DEFAULT_MODEL=kronos-small
+      - DEFAULT_DEVICE=cpu
+      - MODEL_CACHE_DIR=/app/models
+      - DATA_DIR=/app/data
+      - RESULTS_DIR=/app/results
+      - LOG_LEVEL=INFO
+      - LOG_FILE=/var/log/kronos/app.log
+      - CORS_ORIGINS=*
+    volumes:
+      - ./data:/app/data
+      - ./results:/app/results
+      - ./logs:/var/log/kronos
+      - model_cache:/app/models
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/model-status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  nginx:
+    image: nginx:alpine
+    container_name: kronos-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/ssl:/etc/nginx/ssl
+      - ./logs/nginx:/var/log/nginx
+    depends_on:
+      - kronos-web
+    restart: unless-stopped
+
+volumes:
+  model_cache:

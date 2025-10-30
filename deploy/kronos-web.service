@@ -1,0 +1,29 @@
+[Unit]
+Description=Kronos Stock Prediction Web Service
+After=network.target
+
+[Service]
+Type=exec
+User=kronos
+Group=kronos
+WorkingDirectory=/opt/kronos
+Environment=FLASK_ENV=production
+Environment=PORT=5000
+Environment=PYTHONPATH=/opt/kronos
+ExecStart=/opt/kronos/venv/bin/python webui/production_run.py --host 0.0.0.0 --port 5000 --config production
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=kronos-web
+
+# 安全设置
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/kronos/data /opt/kronos/results /opt/kronos/models /var/log/kronos
+
+[Install]
+WantedBy=multi-user.target
